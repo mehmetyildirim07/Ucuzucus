@@ -4,3 +4,6 @@ services:
     runtime: docker
     plan: free
     autoDeploy: true
+    envVars:
+      - key: UCUZUCUS_WORKERS
+        value: "1"
