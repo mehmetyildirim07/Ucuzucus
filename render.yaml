@@ -1,0 +1,6 @@
+services:
+  - type: web
+    name: ucuzucus
+    runtime: docker
+    plan: free
+    autoDeploy: true

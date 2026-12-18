@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ucuz Uçuş Avcısı</title>
+<style>
+  :root{
+    --bg:#f4f2ee; --card:#fff; --ink:#1d2128; --mute:#6b7280; --line:#e4e0d8;
+    --accent:#0f766e; --accent-soft:#ccfbf1; --warn:#b45309; --good:#15803d; --bad:#b91c1c;
+    --r:12px; --mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{ --bg:#14161a; --card:#1d2026; --ink:#e8e6e1; --mute:#9aa0a8; --line:#2c3038;
+      --accent:#2dd4bf; --accent-soft:#123c38; --warn:#f59e0b; --good:#4ade80; --bad:#f87171; }
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,sans-serif}
+  .wrap{max-width:1180px;margin:0 auto;padding:20px 16px 60px}
+  header{display:flex;align-items:baseline;gap:12px;margin-bottom:16px;flex-wrap:wrap}
+  header h1{font-size:22px;margin:0;letter-spacing:-.02em}
+  header .sub{color:var(--mute);font-size:13px}
+  .pill{display:inline-block;padding:2px 8px;border-radius:99px;font-size:12px;background:var(--accent-soft);color:var(--accent);font-weight:600}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px}
+  .grid{display:grid;gap:12px}
+  .g-route{grid-template-columns:1fr auto 1fr}
+  .g-4{grid-template-columns:repeat(4,1fr)}
+  @media (max-width:760px){.g-route{grid-template-columns:1fr}.g-4{grid-template-columns:1fr 1fr}.swap{justify-self:center;transform:rotate(90deg)}}
+  label.f{display:block;font-size:12px;color:var(--mute);margin-bottom:4px;font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+  input,select,button{font:inherit;color:inherit}
+  input[type=text],input[type=date],select{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+  input:focus,select:focus{outline:2px solid var(--accent);outline-offset:-1px}
+  .ac{position:relative}
+  .ac-list{position:absolute;z-index:20;left:0;right:0;top:100%;margin-top:4px;background:var(--card);border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.12);max-height:320px;overflow:auto;display:none}
+  .ac-item{padding:8px 12px;cursor:pointer;display:flex;gap:10px;align-items:baseline}
+  .ac-item:hover,.ac-item.on{background:var(--accent-soft)}
+  .code{font-family:var(--mono);font-weight:700}
+  .mute{color:var(--mute)} .small{font-size:12px}
+  .swap{align-self:end;height:42px;width:42px;border-radius:50%;border:1px solid var(--line);background:var(--bg);cursor:pointer}
+  .row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+  .range{display:flex;align-items:center;gap:8px}
+  .range input{flex:1}
+  .range output{font-family:var(--mono);min-width:64px;text-align:right}
+  .cands{margin-top:14px;display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  @media (max-width:760px){.cands{grid-template-columns:1fr}}
+  .cand-box h3{margin:0 0 6px;font-size:13px;display:flex;justify-content:space-between}
+  .chips{display:flex;flex-wrap:wrap;gap:6px}
+  .chip{border:1px solid var(--line);border-radius:99px;padding:4px 10px;font-size:13px;cursor:pointer;user-select:none;background:var(--bg);display:flex;gap:6px;align-items:baseline}
+  .chip.on{background:var(--accent);border-color:var(--accent);color:#fff}
+  .chip.on .mute{color:rgba(255,255,255,.8)}
+  .chip.primary{cursor:default}
+  .chip.dis{opacity:.4;cursor:not-allowed}
+  .btn{background:var(--accent);color:#fff;border:0;border-radius:10px;padding:11px 22px;font-weight:700;cursor:pointer}
+  .btn:disabled{opacity:.5;cursor:not-allowed}
+  .btn.ghost{background:transparent;color:var(--accent);border:1px solid var(--accent)}
+  .progress{height:8px;background:var(--line);border-radius:99px;overflow:hidden;flex:1;min-width:160px}
+  .progress > div{height:100%;background:var(--accent);width:0;transition:width .3s}
+  .msg{padding:10px 12px;border-radius:10px;font-size:14px;margin-top:12px}
+  .msg.err{background:color-mix(in srgb,var(--bad) 12%,transparent);color:var(--bad)}
+  .msg.warn{background:color-mix(in srgb,var(--warn) 12%,transparent);color:var(--warn)}
+  .summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px;margin:16px 0}
+  .sum .k{font-size:12px;color:var(--mute);text-transform:uppercase;font-weight:700;letter-spacing:.04em}
+  .sum .v{font-size:26px;font-weight:800;letter-spacing:-.02em;margin:2px 0}
+  .sum .d{font-size:13px}
+  .save{color:var(--good);font-weight:700}
+  .tabs{display:flex;gap:4px;margin:18px 0 10px}
+  .tab{padding:8px 16px;border-radius:10px 10px 0 0;cursor:pointer;border:1px solid transparent;font-weight:700;color:var(--mute)}
+  .tab.on{background:var(--card);border-color:var(--line);border-bottom-color:var(--card);color:var(--ink)}
+  .days{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(52px,1fr);gap:4px;overflow-x:auto;padding-bottom:6px}
+  .day{border-radius:8px;padding:6px 2px;text-align:center;cursor:pointer;border:2px solid transparent;font-size:11px;line-height:1.25}
+  .day .p{font-family:var(--mono);font-weight:700;font-size:11px}
+  .day.center{border-color:var(--ink)}
+  .day.sel{outline:3px solid var(--accent);outline-offset:1px}
+  .day.none{background:var(--line);color:var(--mute);cursor:default}
+  .pairs{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0}
+  .pair{font-size:12px;border:1px solid var(--line);border-radius:8px;padding:4px 8px;cursor:pointer;background:var(--bg)}
+  .pair.sel{border-color:var(--accent);background:var(--accent-soft)}
+  .filters{display:flex;gap:16px;flex-wrap:wrap;align-items:center;margin:8px 0 10px;font-size:14px}
+  table{width:100%;border-collapse:collapse}
+  th{font-size:11px;text-transform:uppercase;color:var(--mute);text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);letter-spacing:.04em}
+  td{padding:9px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+  td.price{font-family:var(--mono);font-weight:800;white-space:nowrap;text-align:right}
+  .alt{font-size:11px;font-weight:700;padding:1px 6px;border-radius:6px;background:color-mix(in srgb,var(--warn) 15%,transparent);color:var(--warn);margin-left:4px;white-space:nowrap}
+  .st{font-size:11px;font-weight:700;color:var(--bad)}
+  a.go{color:var(--accent);font-weight:700;text-decoration:none;white-space:nowrap}
+  @media (max-width:760px){ .hide-m{display:none} td,th{padding:8px 4px;font-size:13px} }
+  .more{margin-top:10px;text-align:center}
+  .hint{font-size:12px;color:var(--mute);margin-top:8px}
+  .hidden{display:none!important}
+  /* ---------- telefon ---------- */
+  html{-webkit-text-size-adjust:100%}
+  body{overflow-x:hidden}
+  .grid > *{min-width:0}
+  input[type=range]{min-width:0;width:100%}
+  .mcards{display:none}
+  .more-chip{border:1px dashed var(--line);border-radius:99px;padding:4px 10px;font-size:13px;cursor:pointer;color:var(--accent);background:transparent}
+  @media (max-width:760px){
+    .wrap{padding:12px 10px 90px}
+    header{gap:6px;margin-bottom:10px} header h1{font-size:19px} header .sub{font-size:12px;flex-basis:100%}
+    .card{padding:12px;border-radius:10px}
+    input[type=text],input[type=date],select{font-size:16px;padding:9px 10px} /* iOS'ta odaklanınca yakınlaştırmasın */
+    input[type=date]{min-height:42px}
+    .g-route{grid-template-columns:1fr;gap:6px}
+    .swap{justify-self:end;height:34px;width:34px;margin:-6px 4px -6px 0;transform:rotate(90deg);font-size:14px}
+    .g-4{grid-template-columns:1fr 1fr;gap:10px}
+    .g-ranges{grid-template-columns:1fr}
+    .range output{min-width:58px;font-size:13px}
+    label.f{font-size:11px}
+    .cands{gap:10px;margin-top:10px}
+    .chip{font-size:12px;padding:4px 8px}
+    .hint{font-size:11px}
+    /* Tara çubuğu ekranın altında sabit */
+    .gobar{position:fixed;left:0;right:0;bottom:0;z-index:30;margin:0!important;padding:10px 12px calc(10px + env(safe-area-inset-bottom));
+           background:var(--card);border-top:1px solid var(--line);box-shadow:0 -6px 18px rgba(0,0,0,.12);gap:10px}
+    .gobar .btn{flex:0 0 auto;padding:12px 26px;font-size:16px}
+    .gobar .progress{min-width:60px}
+    .summary{grid-template-columns:1fr;gap:8px;margin:12px 0}
+    .sum .v{font-size:22px}
+    .tabs{margin:12px 0 0}
+    .tab{flex:1;text-align:center;padding:10px}
+    .days{grid-auto-columns:50px}
+    .pairs{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px;margin:10px 0}
+    .pair{white-space:nowrap;flex:0 0 auto}
+    .filters{gap:8px 14px;font-size:13px}
+    .tablewrap{display:none}
+    .mcards{display:flex;flex-direction:column;gap:8px}
+    .mc{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--bg)}
+    .mc-top{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+    .mc-date{font-weight:700;font-size:14px}
+    .mc-price{font-family:var(--mono);font-weight:800;font-size:18px}
+    .mc-route{margin:4px 0 2px;font-size:15px;line-height:1.5}
+    .mc-meta{font-size:12px;color:var(--mute)}
+    .mc-go{display:block;text-align:center;margin-top:8px;padding:8px;border-radius:8px;background:var(--accent);color:#fff;font-weight:700;text-decoration:none}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>✈︎ Ucuz Uçuş Avcısı</h1>
+    <span class="sub">Seçtiğin şehirlerin çevresindeki havalimanlarını ±14 gün boyunca tarar.</span>
+    <span id="mockBadge" class="pill hidden">TEST MODU · sahte veri</span>
+  </header>
+
+  <div class="card">
+    <div class="grid g-route">
+      <div class="ac">
+        <label class="f" for="from">Nereden</label>
+        <input id="from" type="text" placeholder="Şehir veya havalimanı (ör. İzmir)" autocomplete="off">
+        <div class="ac-list" id="from-list"></div>
+      </div>
+      <button class="swap" id="swap" title="Yer değiştir">⇄</button>
+      <div class="ac">
+        <label class="f" for="to">Nereye</label>
+        <input id="to" type="text" placeholder="Şehir veya havalimanı (ör. Berlin)" autocomplete="off">
+        <div class="ac-list" id="to-list"></div>
+      </div>
+    </div>
+
+    <div class="grid g-4" style="margin-top:12px">
+      <div><label class="f" for="date">Gidiş tarihi</label><input id="date" type="date"></div>
+      <div>
+        <label class="f" for="rdate">Dönüş tarihi <span class="mute" style="text-transform:none">(boş = sadece gidiş)</span></label>
+        <input id="rdate" type="date">
+      </div>
+      <div>
+        <label class="f" for="cur">Para birimi</label>
+        <select id="cur"><option>TRY</option><option>EUR</option><option>USD</option><option>GBP</option></select>
+      </div>
+      <div>
+        <label class="f" for="adults">Yetişkin</label>
+        <select id="adults"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select>
+      </div>
+    </div>
+
+    <div class="grid g-4 g-ranges" style="margin-top:12px">
+      <div><label class="f">Esneklik (± gün)</label>
+        <div class="range"><input id="flex" type="range" min="0" max="14" value="14"><output id="flexO">±14</output></div></div>
+      <div><label class="f">Kalkış çevresi</label>
+        <div class="range"><input id="rFrom" type="range" min="0" max="800" step="25" value="300"><output id="rFromO">300 km</output></div></div>
+      <div><label class="f">Varış çevresi</label>
+        <div class="range"><input id="rTo" type="range" min="0" max="800" step="25" value="300"><output id="rToO">300 km</output></div></div>
+      <div style="align-self:end">
+        <label class="row small" style="gap:6px;cursor:pointer"><input id="cross" type="checkbox" checked>
+          Schengen içinde başka ülkeye izin ver</label>
+      </div>
+    </div>
+
+    <div class="cands" id="cands">
+      <div class="cand-box"><h3><span>Kalkış havalimanları</span><span class="mute" id="cFromN"></span></h3><div class="chips" id="cFrom"><span class="mute small">Önce kalkış şehrini seç.</span></div></div>
+      <div class="cand-box"><h3><span>Varış havalimanları</span><span class="mute" id="cToN"></span></h3><div class="chips" id="cTo"><span class="mute small">Önce varış şehrini seç.</span></div></div>
+    </div>
+    <div class="hint">Google Flights tek aramada her tarafta en fazla 7 havalimanı kabul ediyor. Önemli (çok seferli) ve yakın olanlar otomatik seçilir, dokunarak değiştirebilirsin.</div>
+
+    <div class="row gobar" style="margin-top:16px">
+      <button class="btn" id="go" disabled>Tara</button>
+      <div class="progress hidden" id="prog"><div></div></div>
+      <span class="small mute" id="progT"></span>
+    </div>
+    <div id="msg"></div>
+  </div>
+
+  <section id="results" class="hidden">
+    <div class="summary" id="summary"></div>
+    <div class="tabs" id="tabs"></div>
+    <div class="card">
+      <div class="days" id="days"></div>
+      <div class="pairs" id="pairs"></div>
+      <div class="filters">
+        <label class="row" style="gap:6px"><input type="checkbox" id="fDirect"> Sadece aktarmasız</label>
+        <label class="row" style="gap:6px"><input type="checkbox" id="fLong"> Uzun süren (elenen) uçuşları da göster</label>
+        <button class="btn ghost" id="fClear" style="padding:4px 10px;font-size:13px">Filtreleri temizle</button>
+        <span class="small mute" id="normalT"></span>
+      </div>
+      <div id="mcards" class="mcards"></div>
+      <div style="overflow-x:auto" class="tablewrap">
+        <table>
+          <thead><tr><th>Tarih</th><th>Rota</th><th class="hide-m">Saat</th><th>Süre</th><th class="hide-m">Havayolu</th><th style="text-align:right">Fiyat</th><th></th></tr></thead>
+          <tbody id="tbody"></tbody>
+        </table>
+      </div>
+      <div class="more"><button class="btn ghost hidden" id="moreBtn">Daha fazla göster</button></div>
+      <div class="hint">“Aç” linki Google Flights'ın rezervasyon sayfasını açar. Orada havayolunun ve aracı sitelerin fiyatları yan yana listelenir; bazen aracı site daha ucuzdur. Fiyatlar tarama anındaki fiyatlardır, bagaj dahil değildir.</div>
+    </div>
+  </section>
+</div>
+
+<script>
+const $ = s => document.querySelector(s);
+const state = { from:null, to:null, cFrom:[], cTo:[], res:null, tab:'out', day:null, pair:null, shown:60, job:null, open:{} };
+const isMobile = () => matchMedia('(max-width:760px)').matches;
+const AP = {}; // iata -> airport bilgisi (etiketler için)
+const DAYS = ['Paz','Pzt','Sal','Çar','Per','Cum','Cmt'];
+
+const store = { get(k){ try{return JSON.parse(localStorage.getItem('uu_'+k))}catch(e){return null} },
+                set(k,v){ try{localStorage.setItem('uu_'+k, JSON.stringify(v))}catch(e){} } };
+
+function money(v, cur){ try { return new Intl.NumberFormat('tr-TR',{style:'currency',currency:cur,maximumFractionDigits:0}).format(v) } catch(e){ return Math.round(v)+' '+cur } }
+function dur(m){ const h=Math.floor(m/60), mm=m%60; return h+' sa'+(mm?' '+mm+' dk':'') }
+function dayLabel(iso, long){ const d=new Date(iso+'T12:00:00'); return (long? d.getDate()+' '+d.toLocaleString('tr-TR',{month:'short'})+' ' : d.getDate()+'.'+(d.getMonth()+1)+' ') + DAYS[d.getDay()] }
+function esc(s){ return String(s??'').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])) }
+function apLabel(c){ const a=AP[c]; return a ? (a.city||a.name).split(',')[0] : c }
+
+/* ---------------- otomatik tamamlama ---------------- */
+function autocomplete(side){
+  const inp = $('#'+side), list = $('#'+side+'-list'); let items=[], idx=-1, t;
+  inp.addEventListener('input', () => { clearTimeout(t); state[side]=null; refreshGo(); t=setTimeout(async()=>{
+      const q=inp.value.trim(); if(q.length<2){ list.style.display='none'; return }
+      items = await (await fetch('/api/airports?q='+encodeURIComponent(q))).json(); idx=-1; render(); },150) });
+  inp.addEventListener('keydown', e => {
+    if(list.style.display!=='block') return;
+    if(e.key==='ArrowDown'){ idx=Math.min(idx+1,items.length-1); render(); e.preventDefault() }
+    else if(e.key==='ArrowUp'){ idx=Math.max(idx-1,0); render(); e.preventDefault() }
+    else if(e.key==='Enter'){ pick(items[Math.max(idx,0)]); e.preventDefault() }
+    else if(e.key==='Escape'){ list.style.display='none' } });
+  inp.addEventListener('blur', () => setTimeout(()=>list.style.display='none',150));
+  function render(){
+    list.innerHTML = items.length ? items.map((a,i)=>`<div class="ac-item ${i===idx?'on':''}" data-i="${i}"><span class="code">${a.iata}</span><span>${esc(a.city||a.name)}</span><span class="mute small">${esc(a.name)} · ${esc(a.country)}</span></div>`).join('')
+                                  : '<div class="ac-item mute">Bulunamadı</div>';
+    list.style.display='block';
+    list.querySelectorAll('[data-i]').forEach(el=>el.onmousedown=()=>pick(items[+el.dataset.i]));
+  }
+  function pick(a){ if(!a) return; list.style.display='none'; setAirport(side, a) }
+}
+async function setAirport(side, a){
+  state[side]=a; AP[a.iata]=a; $('#'+side).value = `${a.iata} · ${(a.city||a.name).split(',')[0]}`;
+  store.set(side, a); await loadCands(side);
+}
+async function loadCands(side){
+  const a=state[side]; if(!a) return;
+  const r = side==='from' ? $('#rFrom').value : $('#rTo').value;
+  const list = await (await fetch(`/api/candidates?iata=${a.iata}&radius=${r}&cross=${$('#cross').checked}`)).json();
+  list.forEach(x=>AP[x.iata]=x);
+  state[side==='from'?'cFrom':'cTo'] = list;
+  drawCands(side); refreshGo();
+}
+function drawCands(side){
+  const key = side==='from'?'cFrom':'cTo', box=$('#'+key), list=state[key];
+  const n = list.filter(x=>x.selected).length;
+  $('#'+key+'N').textContent = `${n}/7 seçili · ${list.length} bulundu`;
+  const fold = isMobile() && !state.open[key];
+  let hidden = 0;
+  box.innerHTML = list.map((x,i)=>{
+    if(fold && !x.selected && !x.primary){ hidden++; return '' }
+    const cls = ['chip', x.selected?'on':'', x.primary?'primary':'', (!x.selected && n>=7)?'dis':''].join(' ');
+    const title = `${x.name}, ${x.country}${x.primary?'':' · '+x.km+' km'}`;
+    return `<span class="${cls}" data-i="${i}" title="${esc(title)}"><span class="code">${x.iata}</span>${esc((x.city||'').split(',')[0])}${x.primary?'':` <span class="mute small">${x.km} km${x.cc!==list[0].cc?' · '+x.cc:''}</span>`}</span>`;
+  }).join('') + (hidden ? `<button class="more-chip" data-more="1">+${hidden} havalimanı daha</button>` : '')
+    + (isMobile() && state.open[key] && list.some(x=>!x.selected) ? `<button class="more-chip" data-more="0">daha az göster</button>` : '')
+    || '<span class="mute small">Çevrede başka havalimanı yok.</span>';
+  box.querySelectorAll('[data-more]').forEach(el=>el.onclick=()=>{ state.open[key] = el.dataset.more==='1'; drawCands(side) });
+  box.querySelectorAll('.chip').forEach(el=>el.onclick=()=>{
+    const x=list[+el.dataset.i]; if(x.primary) return;
+    if(!x.selected && list.filter(y=>y.selected).length>=7) return;
+    x.selected=!x.selected; drawCands(side); refreshGo();
+  });
+}
+function refreshGo(){ $('#go').disabled = !(state.from && state.to && $('#date').value && state.cFrom.length && state.cTo.length) || !!state.job }
+
+/* ---------------- form olayları ---------------- */
+autocomplete('from'); autocomplete('to');
+$('#swap').onclick = async () => { const f=state.from, t=state.to; if(f) await setAirport('to', f); if(t) await setAirport('from', t);
+  const rf=$('#rFrom').value; $('#rFrom').value=$('#rTo').value; $('#rTo').value=rf; syncRanges(); loadCands('from'); loadCands('to') };
+function syncRanges(){ $('#flexO').textContent='±'+$('#flex').value; $('#rFromO').textContent=$('#rFrom').value+' km'; $('#rToO').textContent=$('#rTo').value+' km' }
+let rt; ['rFrom','rTo'].forEach(id=>$('#'+id).addEventListener('input',()=>{ syncRanges(); clearTimeout(rt); rt=setTimeout(()=>loadCands(id==='rFrom'?'from':'to'),250) }));
+$('#flex').addEventListener('input', syncRanges);
+$('#cross').addEventListener('change', ()=>{ loadCands('from'); loadCands('to') });
+$('#date').addEventListener('change', refreshGo);
+
+/* ---------------- tarama ---------------- */
+$('#go').onclick = async () => {
+  const body = {
+    origins: state.cFrom.filter(x=>x.selected).map(x=>x.iata),
+    dests: state.cTo.filter(x=>x.selected).map(x=>x.iata),
+    primary_origin: state.from.iata, primary_dest: state.to.iata,
+    date: $('#date').value, return_date: $('#rdate').value || null,
+    flex: +$('#flex').value, currency: $('#cur').value, adults: +$('#adults').value,
+  };
+  store.set('form', {date:body.date, rdate:body.return_date, flex:body.flex, cur:body.currency, adults:body.adults, rFrom:$('#rFrom').value, rTo:$('#rTo').value, cross:$('#cross').checked});
+  $('#msg').innerHTML=''; $('#results').classList.add('hidden');
+  const r = await fetch('/api/scan',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)});
+  if(!r.ok){ const e=await r.json().catch(()=>({})); showMsg('err', e.detail ? (typeof e.detail==='string'?e.detail:e.detail.map(d=>d.msg).join('; ')) : 'Tarama başlatılamadı'); return }
+  state.job = (await r.json()).id; refreshGo();
+  $('#prog').classList.remove('hidden'); poll();
+};
+async function poll(){
+  let s; try { s = await (await fetch('/api/scan/'+state.job)).json() } catch(e){ setTimeout(poll,1500); return }
+  if(s.detail){ finish(); showMsg('err', s.detail); return }
+  const pct = s.total ? Math.round(100*s.done/s.total) : 0;
+  $('#prog div').style.width = pct+'%';
+  $('#progT').textContent = `${s.done}/${s.total} gün tarandı · ${s.elapsed} sn` + (s.failed?` · ${s.failed} hata`:'');
+  if(s.status==='running'){ setTimeout(poll,700); return }
+  finish();
+  if(s.status==='error'){ showMsg('err', s.message + (s.errors?.length ? '<br><span class="small">'+s.errors.map(esc).join('<br>')+'</span>':'')); return }
+  if(s.message) showMsg('warn', s.message);
+  state.res = s.result; state.tab='out'; state.day=null; state.pair=null; state.shown=60;
+  drawResults();
+  if(isMobile()) $('#results').scrollIntoView({behavior:'smooth', block:'start'});
+}
+function finish(){ state.job=null; refreshGo(); $('#prog').classList.add('hidden') }
+function showMsg(kind, html){ $('#msg').innerHTML = `<div class="msg ${kind}">${html}</div>` }
+
+/* ---------------- sonuçlar ---------------- */
+function drawResults(){
+  const R=state.res, cur=R.currency; $('#results').classList.remove('hidden');
+  const cards=[];
+  const dirCard = (key, title) => {
+    const d=R[key]; if(!d) return;
+    const b=d.best[0];
+    if(!b){ cards.push(`<div class="card sum"><div class="k">${title}</div><div class="v">—</div><div class="d mute">Uygun uçuş bulunamadı.</div></div>`); return }
+    const base=d.baseline, from=key==='out'?state.from.iata:state.to.iata, to=key==='out'?state.to.iata:state.from.iata;
+    let cmp = base ? (base.price - b.price > 0.5
+        ? `<span class="save">${money(base.price-b.price,cur)} daha ucuz</span> <span class="mute">· ${from}→${to} en ucuzu ${money(base.price,cur)} (${dayLabel(base.date)})</span>`
+        : `<span class="mute">En ucuzu zaten asıl rota.</span>`)
+      : `<span class="mute">${from}→${to} için bu aralıkta uçuş bulunamadı.</span>`;
+    cards.push(`<div class="card sum"><div class="k">${title} · en ucuz</div><div class="v">${money(b.price,cur)}</div>
+      <div class="d"><b>${b.from} ${esc(apLabel(b.from))} → ${b.to} ${esc(apLabel(b.to))}</b> · ${dayLabel(b.date,true)} · ${b.stops?b.stops+' aktarma':'aktarmasız'}</div>
+      <div class="d" style="margin-top:4px">${cmp}</div></div>`);
+  };
+  dirCard('out','Gidiş'); dirCard('ret','Dönüş');
+  if(R.combo){ const c=R.combo;
+    cards.push(`<div class="card sum"><div class="k">En ucuz gidiş + dönüş · ${c.nights} gece</div><div class="v">${money(c.total,cur)}</div>
+      <div class="d">${dayLabel(c.out.date,true)}: ${c.out.from}→${c.out.to}</div><div class="d">${dayLabel(c.ret.date,true)}: ${c.ret.from}→${c.ret.to}</div>
+      <div class="d mute small" style="margin-top:4px">İki ayrı tek yön bilet. Kalış süresi planladığının ±7 gece çevresinde tutuldu.</div></div>`) }
+  $('#summary').innerHTML = cards.join('');
+  $('#tabs').innerHTML = ['out','ret'].filter(k=>R[k]).map(k=>`<div class="tab ${state.tab===k?'on':''}" data-k="${k}">${k==='out'?'Gidiş':'Dönüş'}</div>`).join('');
+  $('#tabs').querySelectorAll('.tab').forEach(el=>el.onclick=()=>{ state.tab=el.dataset.k; state.day=null; state.pair=null; state.shown=60; drawResults() });
+  drawDir();
+}
+function drawDir(){
+  const R=state.res, d=R[state.tab], cur=R.currency;
+  const center = state.tab==='out' ? $('#date').value : $('#rdate').value;
+  // gün şeridi
+  const prices=d.days.map(x=>x.price), lo=Math.min(...prices), hi=Math.max(...prices);
+  const byDay=Object.fromEntries(d.days.map(x=>[x.date,x]));
+  const flex=+$('#flex').value, c=new Date(center+'T12:00:00'), cells=[];
+  for(let i=-flex;i<=flex;i++){ const t=new Date(c); t.setDate(c.getDate()+i); const iso=t.toISOString().slice(0,10); const x=byDay[iso];
+    if(!x){ cells.push(`<div class="day none ${iso===center?'center':''}">${dayLabel(iso)}<div class="p">—</div></div>`); continue }
+    const f = hi>lo ? (x.price-lo)/(hi-lo) : 0;
+    const bg = `hsl(${Math.round(140-140*f)} 60% ${matchMedia('(prefers-color-scheme: dark)').matches?28:86}%)`;
+    cells.push(`<div class="day ${iso===center?'center':''} ${state.day===iso?'sel':''}" style="background:${bg}" data-d="${iso}" title="${x.from}→${x.to}">${dayLabel(iso)}<div class="p">${money(x.price,cur).replace(/\s?(TL|₺)/,'')}</div></div>`) }
+  $('#days').innerHTML = cells.join('');
+  $('#days').querySelectorAll('[data-d]').forEach(el=>el.onclick=()=>{ state.day = state.day===el.dataset.d?null:el.dataset.d; state.shown=60; drawDir() });
+  // havalimanı çiftleri
+  $('#pairs').innerHTML = d.pairs.slice(0, matchMedia('(max-width:760px)').matches ? 8 : 18).map(p=>{ const k=p.from+'-'+p.to;
+    return `<span class="pair ${state.pair===k?'sel':''}" data-k="${k}"><b>${p.from}→${p.to}</b> ${money(p.price,cur)}</span>` }).join('');
+  $('#pairs').querySelectorAll('.pair').forEach(el=>el.onclick=()=>{ state.pair = state.pair===el.dataset.k?null:el.dataset.k; state.shown=60; drawDir() });
+  $('#normalT').textContent = d.normal ? `Normal süre ${dur(d.normal)} → en fazla ${dur(d.limit)} kabul ediliyor` : '';
+  // tablo
+  let rows = d.best.slice();
+  if($('#fLong').checked) rows = rows.concat(d.too_long.map(r=>({...r,_long:true}))).sort((a,b)=>a.price-b.price);
+  if($('#fDirect').checked) rows = rows.filter(r=>!r.stops);
+  if(state.day) rows = rows.filter(r=>r.date===state.day);
+  if(state.pair) rows = rows.filter(r=>r.from+'-'+r.to===state.pair);
+  const homeF = state.tab==='out'?state.from.iata:state.to.iata, homeT = state.tab==='out'?state.to.iata:state.from.iata;
+  const altBadge = (code, home) => { if(code===home) return ''; const a=AP[code]; return `<span class="alt">${a&&a.km!=null?a.km+' km':'alternatif'}</span>` };
+  $('#tbody').innerHTML = rows.slice(0,state.shown).map(r=>`<tr>
+      <td>${dayLabel(r.date,true)}</td>
+      <td><span class="code">${r.from}</span> ${esc(apLabel(r.from))}${altBadge(r.from,homeF)} → <span class="code">${r.to}</span> ${esc(apLabel(r.to))}${altBadge(r.to,homeT)}
+        ${r.via?.length?`<div class="small mute">aktarma: ${r.via.join(', ')}${r.self_transfer?' · <span class="st">kendi aktarman</span>':''}</div>`:''}</td>
+      <td class="hide-m">${r.dep}–${r.arr}${r.arr_date!==r.date?' <span class="small mute">+1</span>':''}</td>
+      <td>${dur(r.duration)}${r._long?' <span class="st">uzun</span>':''}<div class="small mute">${r.stops?r.stops+' aktarma':'direkt'}</div></td>
+      <td class="hide-m small">${esc(r.airlines.join(', '))}</td>
+      <td class="price">${money(r.price,cur)}</td>
+      <td>${r.url?`<a class="go" href="${esc(r.url)}" target="_blank" rel="noopener">Aç ↗</a>`:''}</td></tr>`).join('')
+    || '<tr><td colspan="7" class="mute">Bu filtrelerle sonuç yok.</td></tr>';
+  $('#mcards').innerHTML = rows.slice(0,state.shown).map(r=>`<div class="mc">
+      <div class="mc-top"><span class="mc-date">${dayLabel(r.date,true)}</span><span class="mc-price">${money(r.price,cur)}</span></div>
+      <div class="mc-route"><span class="code">${r.from}</span> ${esc(apLabel(r.from))}${altBadge(r.from,homeF)} → <span class="code">${r.to}</span> ${esc(apLabel(r.to))}${altBadge(r.to,homeT)}</div>
+      <div class="mc-meta">${r.dep}–${r.arr}${r.arr_date!==r.date?' (+1)':''} · ${dur(r.duration)}${r._long?' <span class="st">uzun</span>':''} · ${r.stops?r.stops+' aktarma ('+r.via.join(', ')+')':'direkt'}${r.self_transfer?' · <span class="st">kendi aktarman</span>':''}</div>
+      <div class="mc-meta">${esc(r.airlines.join(', '))}</div>
+      ${r.url?`<a class="mc-go" href="${esc(r.url)}" target="_blank" rel="noopener">Google Flights'ta aç ↗</a>`:''}
+    </div>`).join('') || '<div class="mute small">Bu filtrelerle sonuç yok.</div>';
+  $('#moreBtn').classList.toggle('hidden', rows.length<=state.shown);
+}
+['fDirect','fLong'].forEach(id=>$('#'+id).addEventListener('change',()=>{state.shown=60; drawDir()}));
+$('#fClear').onclick=()=>{ state.day=null; state.pair=null; $('#fDirect').checked=false; $('#fLong').checked=false; drawDir() };
+$('#moreBtn').onclick=()=>{ state.shown+=60; drawDir() };
+
+matchMedia('(max-width:760px)').addEventListener('change', ()=>{ if(state.cFrom.length) drawCands('from'); if(state.cTo.length) drawCands('to'); if(state.res) drawDir() });
+
+/* ---------------- açılış ---------------- */
+(async function init(){
+  const f=store.get('form')||{}, today=new Date();
+  const def=new Date(today); def.setDate(today.getDate()+30);
+  const min=today.toISOString().slice(0,10);
+  $('#date').min=min; $('#rdate').min=min;
+  $('#date').value = (f.date && f.date>=min) ? f.date : def.toISOString().slice(0,10);
+  if(f.rdate && f.rdate>=min) $('#rdate').value=f.rdate;
+  if(f.flex!=null) $('#flex').value=f.flex; if(f.cur) $('#cur').value=f.cur; if(f.adults) $('#adults').value=f.adults;
+  if(f.rFrom) $('#rFrom').value=f.rFrom; if(f.rTo) $('#rTo').value=f.rTo; if(f.cross!=null) $('#cross').checked=f.cross;
+  syncRanges();
+  const a=store.get('from'), b=store.get('to');
+  if(a) await setAirport('from',a); if(b) await setAirport('to',b);
+  try{ const info=await (await fetch('/api/info')).json(); if(info.mock) $('#mockBadge').classList.remove('hidden') }catch(e){}
+  refreshGo();
+})();
+</script>
+</body>
+</html>
